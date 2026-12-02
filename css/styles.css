@@ -11,14 +11,15 @@ h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.15;margin:0}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--oil);outline-offset:2px}
 
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:1rem;padding:.6rem 1.2rem;background:var(--graf);color:#fff}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:1rem;padding:.6rem 1.2rem;background:var(--oil);color:#1d1a10;box-shadow:0 2px 8px #0002}
 .brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;font:800 1.3rem Archivo,sans-serif;margin-right:auto}
 .brand img{height:34px}
 .nav{display:flex;gap:1.2rem}
-.nav a{text-decoration:none;color:#cfd6db;font-weight:600}
-.nav a:hover{color:#fff}
-.cartBtn{border:0;border-radius:99px;padding:.5rem 1rem;background:var(--oil);color:#1b1300;font:600 .95rem inherit;cursor:pointer}
-.cartBtn span{display:inline-block;min-width:1.4em;margin-left:.3rem;padding:0 .35em;border-radius:99px;background:#1b1300;color:#fff;text-align:center}
+.nav a{text-decoration:none;background:var(--graf);color:#fff;font-weight:600;padding:.4rem 1.1rem;border-radius:99px}
+.nav a:hover{background:#000}
+.cartBtn{position:relative;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:var(--graf);color:#fff;cursor:pointer}
+.cartBtn:hover{background:#000}
+.cartBtn span{position:absolute;top:-4px;right:-4px;min-width:1.35rem;height:1.35rem;padding:0 .3rem;border-radius:99px;background:#fff;color:#1d1a10;font:600 .75rem/1.35rem inherit;text-align:center;box-shadow:0 0 0 2px var(--oil)}
 
 .hero{background:var(--oil);color:#1d1a10;padding:clamp(3rem,9vw,6.5rem) 1.2rem}
 .hero>div{max-width:760px;margin:0 auto}
@@ -61,7 +62,7 @@ a{color:inherit}
 .contact a{font-weight:600}
 .foot{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;padding:1.4rem 1.2rem 5rem;background:var(--graf);color:#aab3b9;font-size:.9rem}
 
-.waFloat{position:fixed;right:1rem;bottom:1rem;z-index:15;background:var(--wa);color:#fff;text-decoration:none;font-weight:600;padding:.75rem 1.2rem;border-radius:99px;box-shadow:0 4px 14px #0003}
+.waFloat{position:fixed;right:1rem;bottom:1rem;z-index:15;display:grid;place-items:center;width:58px;height:58px;background:var(--wa);color:#fff;border-radius:50%;box-shadow:0 4px 14px #0003}
 
 .scrim{position:fixed;inset:0;background:#0007;z-index:30}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--card);z-index:31;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s}
