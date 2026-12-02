@@ -34,12 +34,29 @@
   // Catálogo
   const cats = ["Todos", ...C.categorias];
   $("#filters").innerHTML = cats.map(c => `<button aria-pressed="${c === cat}" data-c="${c}">${c}</button>`).join("");
-  $("#filters").onclick = e => {
-    const b = e.target.closest("button"); if (!b) return;
-    cat = b.dataset.c;
+  function setCat(c) {
+    cat = c;
     document.querySelectorAll("#filters button").forEach(x => x.setAttribute("aria-pressed", x.dataset.c === cat));
     renderGrid();
+  }
+  $("#filters").onclick = e => { const b = e.target.closest("button"); if (b) setCat(b.dataset.c); };
+
+  // Accesos por categoría
+  $("#cats").innerHTML = C.categorias.map(c => {
+    const n = C.productos.filter(p => p.categoria === c).length;
+    return `<button class="cat" data-c="${c}"><b>${c}</b><span>${n} producto${n === 1 ? "" : "s"}</span></button>`;
+  }).join("");
+  $("#cats").onclick = e => {
+    const b = e.target.closest(".cat"); if (!b) return;
+    setCat(b.dataset.c);
+    $("#productos").scrollIntoView({ behavior: "smooth" });
   };
+
+  // Encabezado: logo grande arriba, normal al scrollear
+  const bar = $(".top");
+  const onScroll = () => { const y = window.scrollY; if (y > 60) bar.classList.remove("big"); else if (y < 20) bar.classList.add("big"); };
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
   function renderGrid() {
     $("#grid").innerHTML = C.productos.filter(p => cat === "Todos" || p.categoria === cat).map(p => `
       <article class="card">
