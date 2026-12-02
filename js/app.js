@@ -9,7 +9,7 @@
   document.title = `${C.empresa.nombre} | ${C.empresa.lema}`;
   $("#brandName").textContent = C.empresa.nombre;
   $("#lema").textContent = C.empresa.lema;
-  $("#descEmpresa").textContent = C.empresa.descripcion;
+  $("#descEmpresa").innerHTML = C.empresa.descripcion.map(t => `<p>${t}</p>`).join("");
   $("#copy").textContent = `© ${new Date().getFullYear()} ${C.empresa.nombre}. Todos los derechos reservados.`;
   $("#fiscal").href = C.contacto.datafiscal;
   ["#heroWa", "#waFloat"].forEach(s => $(s).href = wa(`Hola ${C.empresa.nombre}, quiero hacer una consulta.`));
@@ -19,10 +19,10 @@
 
   const k = C.contacto, redes = Object.entries(k.redes).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n[0].toUpperCase() + n.slice(1)}</a>`).join(" · ");
   $("#contactList").innerHTML = [
-    `Teléfono: <a href="tel:${k.telefono.replace(/\D/g, "")}">${k.telefono}</a>`,
-    `WhatsApp: <a href="${wa()}" target="_blank" rel="noopener">Enviar mensaje</a>`,
+    `Teléfonos: ${k.telefonos.map(t => `<a href="tel:${t.replace(/\D/g, "")}">${t}</a>`).join(" / ")}`,
+    `WhatsApp: <a href="${wa()}" target="_blank" rel="noopener">${k.whatsappVisible}</a>`,
     `Email: <a href="mailto:${k.email}">${k.email}</a>`,
-    k.direccion && `Dirección: ${k.direccion}`,
+    `Ubicación: ${k.ciudad}`,
     `Redes: ${redes}`
   ].filter(Boolean).map(t => `<li>${t}</li>`).join("");
 
@@ -46,17 +46,19 @@
         <div class="thumb" ${p.image ? `style="background-image:url('${p.image}')"` : ""}>${p.image ? "" : p.nombre[0]}</div>
         <div class="body">
           ${p.promo ? '<span class="tag">Promo</span>' : ""}
-          <h3>${p.nombre}</h3><small>${p.presentacion || ""}</small>
+          <h3>${p.nombre}</h3>
           <p>${p.descripcion || ""}</p>
           <div class="price">${p.price ? money(p.price) : "Consultar precio"}</div>
+          ${p.presentaciones.length > 1 ? `<select class="pres" aria-label="Presentación">${p.presentaciones.map(x => `<option>${x}</option>`).join("")}</select>` : ""}
           <button class="add" data-id="${p.id}">Agregar al pedido</button>
         </div>
       </article>`).join("");
   }
-  $("#grid").onclick = e => { const b = e.target.closest(".add"); if (b) change(b.dataset.id, 1, true); };
+  $("#grid").onclick = e => { const b = e.target.closest(".add"); if (b) { const sel = b.parentElement.querySelector(".pres"); change(b.dataset.id + "|" + (sel ? sel.value : C.productos.find(p => p.id === b.dataset.id).presentaciones[0]), 1, true); } };
 
   // Carrito
-  const find = id => C.productos.find(p => p.id === id);
+  const find = k => C.productos.find(p => p.id === k.split("|")[0]);
+  const pres = k => k.split("|")[1] || "";
   function change(id, d, open) {
     cart[id] = (cart[id] || 0) + d;
     if (cart[id] <= 0) delete cart[id];
@@ -67,7 +69,7 @@
     const ids = Object.keys(cart).filter(find);
     $("#cartCount").textContent = ids.reduce((s, i) => s + cart[i], 0);
     $("#cartItems").innerHTML = ids.length ? ids.map(i => { const p = find(i); return `
-      <div class="row"><b>${p.nombre}<br><small>${p.presentacion || ""}</small></b>
+      <div class="row"><b>${p.nombre}<br><small>${pres(i)}</small></b>
       <button data-id="${i}" data-d="-1" aria-label="Quitar uno">−</button><span>${cart[i]}</span>
       <button data-id="${i}" data-d="1" aria-label="Agregar uno">+</button></div>`; }).join("")
       : '<p class="empty">Todavía no agregaste productos.</p>';
@@ -87,7 +89,7 @@
   $("#orderForm").onsubmit = e => {
     e.preventDefault();
     const f = new FormData(e.target), ids = Object.keys(cart).filter(find);
-    const lines = ids.map(i => { const p = find(i); return `• ${cart[i]} x ${p.nombre}${p.presentacion ? " (" + p.presentacion + ")" : ""}`; });
+    const lines = ids.map(i => { const p = find(i); return `• ${cart[i]} x ${p.nombre}${pres(i) ? " (" + pres(i) + ")" : ""}`; });
     const msg = [`*Nuevo pedido - ${C.empresa.nombre}*`, `Cliente: ${f.get("nombre")}`, `Envío: ${f.get("envio")}`, "", ...lines,
       f.get("nota") ? `\nComentarios: ${f.get("nota")}` : "", `\nPedido web: ${new Date().toLocaleString("es-AR")}`].join("\n");
     window.open(wa(msg), "_blank", "noopener");
