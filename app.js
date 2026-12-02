@@ -1,0 +1,97 @@
+(() => {
+  const C = window.CONFIG, $ = s => document.querySelector(s);
+  const money = n => C.moneda + n.toLocaleString("es-AR");
+  const wa = (txt = "") => `https://wa.me/${C.contacto.whatsapp}${txt ? "?text=" + encodeURIComponent(txt) : ""}`;
+  let cart = {}, cat = "Todos";
+  try { cart = JSON.parse(localStorage.getItem("gf_cart")) || {}; } catch (e) {}
+
+  // Datos de empresa y contacto
+  document.title = `${C.empresa.nombre} | ${C.empresa.lema}`;
+  $("#brandName").textContent = C.empresa.nombre;
+  $("#lema").textContent = C.empresa.lema;
+  $("#descEmpresa").textContent = C.empresa.descripcion;
+  $("#copy").textContent = `© ${new Date().getFullYear()} ${C.empresa.nombre}. Todos los derechos reservados.`;
+  $("#fiscal").href = C.contacto.datafiscal;
+  ["#heroWa", "#waFloat"].forEach(s => $(s).href = wa(`Hola ${C.empresa.nombre}, quiero hacer una consulta.`));
+  const logo = $("#logo");
+  logo.onload = () => { logo.hidden = false; $("#brandName").hidden = true; };
+  logo.src = C.empresa.logo; logo.alt = C.empresa.nombre;
+
+  const k = C.contacto, redes = Object.entries(k.redes).map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n[0].toUpperCase() + n.slice(1)}</a>`).join(" · ");
+  $("#contactList").innerHTML = [
+    `Teléfono: <a href="tel:${k.telefono.replace(/\D/g, "")}">${k.telefono}</a>`,
+    `WhatsApp: <a href="${wa()}" target="_blank" rel="noopener">Enviar mensaje</a>`,
+    `Email: <a href="mailto:${k.email}">${k.email}</a>`,
+    k.direccion && `Dirección: ${k.direccion}`,
+    `Redes: ${redes}`
+  ].filter(Boolean).map(t => `<li>${t}</li>`).join("");
+
+  // Promociones
+  const promos = C.promociones || [];
+  $("#promoList").innerHTML = promos.map(p => `<article class="promo"><h3>${p.titulo}</h3><p>${p.detalle}</p><small>${p.vigencia || ""}</small></article>`).join("");
+  if (!promos.length) { $("#promos").hidden = true; $("#navPromos").hidden = true; }
+
+  // Catálogo
+  const cats = ["Todos", ...C.categorias];
+  $("#filters").innerHTML = cats.map(c => `<button aria-pressed="${c === cat}" data-c="${c}">${c}</button>`).join("");
+  $("#filters").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    cat = b.dataset.c;
+    document.querySelectorAll("#filters button").forEach(x => x.setAttribute("aria-pressed", x.dataset.c === cat));
+    renderGrid();
+  };
+  function renderGrid() {
+    $("#grid").innerHTML = C.productos.filter(p => cat === "Todos" || p.categoria === cat).map(p => `
+      <article class="card">
+        <div class="thumb" ${p.image ? `style="background-image:url('${p.image}')"` : ""}>${p.image ? "" : p.nombre[0]}</div>
+        <div class="body">
+          ${p.promo ? '<span class="tag">Promo</span>' : ""}
+          <h3>${p.nombre}</h3><small>${p.presentacion || ""}</small>
+          <p>${p.descripcion || ""}</p>
+          <div class="price">${p.price ? money(p.price) : "Consultar precio"}</div>
+          <button class="add" data-id="${p.id}">Agregar al pedido</button>
+        </div>
+      </article>`).join("");
+  }
+  $("#grid").onclick = e => { const b = e.target.closest(".add"); if (b) change(b.dataset.id, 1, true); };
+
+  // Carrito
+  const find = id => C.productos.find(p => p.id === id);
+  function change(id, d, open) {
+    cart[id] = (cart[id] || 0) + d;
+    if (cart[id] <= 0) delete cart[id];
+    localStorage.setItem("gf_cart", JSON.stringify(cart));
+    renderCart(); if (open) toggle(true);
+  }
+  function renderCart() {
+    const ids = Object.keys(cart).filter(find);
+    $("#cartCount").textContent = ids.reduce((s, i) => s + cart[i], 0);
+    $("#cartItems").innerHTML = ids.length ? ids.map(i => { const p = find(i); return `
+      <div class="row"><b>${p.nombre}<br><small>${p.presentacion || ""}</small></b>
+      <button data-id="${i}" data-d="-1" aria-label="Quitar uno">−</button><span>${cart[i]}</span>
+      <button data-id="${i}" data-d="1" aria-label="Agregar uno">+</button></div>`; }).join("")
+      : '<p class="empty">Todavía no agregaste productos.</p>';
+    const priced = ids.length && ids.every(i => find(i).price);
+    $("#total").textContent = C.mostrarTotal && priced ? "Total: " + money(ids.reduce((s, i) => s + find(i).price * cart[i], 0)) : (ids.length ? "Te confirmamos el precio por WhatsApp." : "");
+    $("#orderForm button").disabled = !ids.length;
+  }
+  $("#cartItems").onclick = e => { const b = e.target.closest("button"); if (b) change(b.dataset.id, +b.dataset.d); };
+
+  const drawer = $("#drawer"), scrim = $("#scrim");
+  function toggle(open) { drawer.classList.toggle("open", open); drawer.setAttribute("aria-hidden", !open); scrim.hidden = !open; }
+  $("#openCart").onclick = () => toggle(true);
+  $("#closeCart").onclick = scrim.onclick = () => toggle(false);
+  document.addEventListener("keydown", e => e.key === "Escape" && toggle(false));
+
+  // Enviar pedido por WhatsApp (mensaje ordenado para el dueño)
+  $("#orderForm").onsubmit = e => {
+    e.preventDefault();
+    const f = new FormData(e.target), ids = Object.keys(cart).filter(find);
+    const lines = ids.map(i => { const p = find(i); return `• ${cart[i]} x ${p.nombre}${p.presentacion ? " (" + p.presentacion + ")" : ""}`; });
+    const msg = [`*Nuevo pedido - ${C.empresa.nombre}*`, `Cliente: ${f.get("nombre")}`, `Envío: ${f.get("envio")}`, "", ...lines,
+      f.get("nota") ? `\nComentarios: ${f.get("nota")}` : "", `\nPedido web: ${new Date().toLocaleString("es-AR")}`].join("\n");
+    window.open(wa(msg), "_blank", "noopener");
+  };
+
+  renderGrid(); renderCart();
+})();
