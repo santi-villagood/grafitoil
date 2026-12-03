@@ -2,7 +2,7 @@
   const C = window.CONFIG, $ = s => document.querySelector(s);
   const money = n => C.moneda + n.toLocaleString("es-AR");
   const wa = (txt = "") => `https://wa.me/${C.contacto.whatsapp}${txt ? "?text=" + encodeURIComponent(txt) : ""}`;
-  let cart = {}, cat = "Todos";
+  let cart = {}, cat = "Todos", query = "";
   try { cart = JSON.parse(localStorage.getItem("gf_cart")) || {}; } catch (e) {}
 
   // Datos de empresa y contacto
@@ -11,7 +11,13 @@
   $("#lema").textContent = C.empresa.lema;
   $("#descEmpresa").innerHTML = C.empresa.descripcion.map(t => `<p>${t}</p>`).join("");
   $("#copy").textContent = `© ${new Date().getFullYear()} ${C.empresa.nombre}. Todos los derechos reservados.`;
-  $("#fiscal").href = C.contacto.datafiscal;
+  $("#fiscal").href = $("#fiscalBadge").href = C.contacto.datafiscal;
+  $("#sx").href = C.contacto.redes.twitter; $("#sf").href = C.contacto.redes.facebook; $("#si").href = C.contacto.redes.instagram;
+  $("#faqList").innerHTML = (C.faq || []).map(f => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join("");
+  const mb = $("#menuBtn"), nav = $("#nav");
+  mb.onclick = () => { const o = nav.classList.toggle("open"); mb.setAttribute("aria-expanded", o); };
+  nav.onclick = e => { if (e.target.closest("a")) { nav.classList.remove("open"); mb.setAttribute("aria-expanded", false); } };
+  $("#q").oninput = e => { query = e.target.value.trim().toLowerCase(); renderGrid(); };
   ["#heroWa", "#waFloat"].forEach(s => $(s).href = wa(`Hola ${C.empresa.nombre}, quiero hacer una consulta.`));
   const logo = $("#logo");
   logo.onload = () => { logo.hidden = false; $("#brandName").hidden = true; };
@@ -58,13 +64,17 @@
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
   function renderGrid() {
-    $("#grid").innerHTML = C.productos.filter(p => cat === "Todos" || p.categoria === cat).map(p => `
+    const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const list = C.productos.filter(p => (cat === "Todos" || p.categoria === cat) && (!query || norm(p.nombre + " " + p.descripcion + " " + (p.usos || "")).includes(norm(query))));
+    $("#noRes").hidden = list.length > 0;
+    $("#grid").innerHTML = list.map(p => `
       <article class="card">
         <div class="thumb" ${p.image ? `style="background-image:url('${p.image}')"` : ""}>${p.image ? "" : p.nombre[0]}</div>
         <div class="body">
           ${p.promo ? '<span class="tag">Promo</span>' : ""}
           <h3>${p.nombre}</h3>
           <p>${p.descripcion || ""}</p>
+          ${p.usos ? `<p class="usos"><b>Usos:</b> ${p.usos}</p>` : ""}
           <div class="price">${p.price ? money(p.price) : "Consultar precio"}</div>
           ${p.presentaciones.length > 1 ? `<select class="pres" aria-label="Presentación">${p.presentaciones.map(x => `<option>${x}</option>`).join("")}</select>` : ""}
           <button class="add" data-id="${p.id}">Agregar al pedido</button>
@@ -111,6 +121,23 @@
       f.get("nota") ? `\nComentarios: ${f.get("nota")}` : "", `\nPedido web: ${new Date().toLocaleString("es-AR")}`].join("\n");
     window.open(wa(msg), "_blank", "noopener");
   };
+
+  // Distribuidores
+  const D = C.distribuidores;
+  if (D) {
+    $("#distTitulo").textContent = D.titulo;
+    $("#distBajada").textContent = D.bajada;
+    $("#distList").innerHTML = D.puntos.map(t => `<li>${t}</li>`).join("");
+    $("#distNote").textContent = D.nota || "";
+    $("#distRubro").innerHTML = D.rubros.map(r => `<option>${r}</option>`).join("");
+    $("#distForm").onsubmit = e => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const msg = [`*Consulta de distribuidor - ${C.empresa.nombre}*`, `Nombre: ${f.get("nombre")}`, `Teléfono: ${f.get("tel")}`,
+        f.get("mail") ? `E-mail: ${f.get("mail")}` : "", f.get("zona") ? `Zona: ${f.get("zona")}` : "", `Rubro: ${f.get("rubro")}`].filter(Boolean).join("\n");
+      window.open(wa(msg), "_blank", "noopener");
+    };
+  } else { $("#distribuidores").hidden = true; document.querySelector('.nav a[href="#distribuidores"]').hidden = true; }
 
   renderGrid(); renderCart();
 })();
